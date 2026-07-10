@@ -78,9 +78,12 @@ int main()
     glBindVertexArray(0);
 
     // texture loading
-    unsigned int texture{};
-    glGenTextures(1, &texture);
-    glBindTexture(GL_TEXTURE_2D, texture);
+    unsigned int containerTexture{}, faceTexture{};
+    glGenTextures(1, &containerTexture);
+    glGenTextures(1, &faceTexture);
+
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, containerTexture);
 
     // wrapping/filtering settings
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
@@ -89,22 +92,51 @@ int main()
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
     int width{}, height{}, nrChannels{};
-    const char* fileName{"C:/Users/zarra/source/repos/Projects/openGL_Tutorials/openGL_Textures/openGL_TexturedRectangle/src/textures/container.jpg"};
-    unsigned char* data = stbi_load(fileName, &width, &height, &nrChannels, 0);
+    stbi_set_flip_vertically_on_load(true);
+    const char* fileName1{"C:/Users/zarra/source/repos/Projects/openGL_Tutorials/openGL_Textures/openGL_TexturedRectangle/src/textures/container.jpg"};
+    unsigned char* data1 = stbi_load(fileName1, &width, &height, &nrChannels, 0);
     //std::cout << nrChannels << std::endl;
 
-    if (data)
+    if (data1)
     {
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data1);
         glGenerateMipmap(GL_TEXTURE_2D);
     }
     else
     {
-        std::cout << "Failed to load texture" << std::endl;
+        std::cout << "Failed to load texture0" << std::endl;
         std::cout << stbi_failure_reason() << std::endl;
     }
 
-    stbi_image_free(data);
+    stbi_image_free(data1);
+
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, faceTexture);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    const char* fileName2{ "C:/Users/zarra/source/repos/Projects/openGL_Tutorials/openGL_Textures/openGL_TexturedRectangle/src/textures/awesomeface.png" };
+    unsigned char* data2 = stbi_load(fileName2, &width, &height, &nrChannels, 0);
+
+    if (data2)
+    {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data2);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+    else
+    {
+        std::cout << "Failed to load texture1" << std::endl;
+        std::cout << stbi_failure_reason() << std::endl;
+    }
+
+    stbi_image_free(data2);
+
+    myShader.use();
+    glUniform1i(glGetUniformLocation(myShader.ID, "texture0"), 0);
+    myShader.setInt("texture1", 1);
 
     // render loop
     while (!glfwWindowShouldClose(window))
@@ -115,9 +147,12 @@ int main()
 	    glClear(GL_COLOR_BUFFER_BIT);
 
 	    // render
-        myShader.use();
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, containerTexture);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, faceTexture);
+
         glBindVertexArray(VAO);
-        glBindTexture(GL_TEXTURE_2D, texture);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
 	    glfwSwapBuffers(window);
